@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Copilot Mødeforberedelse — Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --copilot-purple: #6264A7;
+    --copilot-bg: #F5F5F5;
+    --copilot-white: #FFFFFF;
+    --copilot-dark: #242424;
+    --copilot-gray: #616161;
+    --copilot-light-gray: #E0E0E0;
+    --copilot-blue: #0078D4;
+    --copilot-blue-light: #EBF3FC;
+    --copilot-green: #107C10;
+    --copilot-green-light: #DFF6DD;
+    --copilot-red: #D13438;
+    --copilot-red-light: #FDE7E9;
+    --copilot-amber: #797300;
+    --copilot-amber-light: #FFF4CE;
+    --copilot-hover: #F0F0F0;
+    --font: 'Segoe UI', -apple-system, system-ui, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: #EDEBE9;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  /* === OUTER FRAME (simulates Teams panel) === */
+  .app-frame {
+    width: 480px;
+    height: 92vh;
+    max-height: 820px;
+    background: var(--copilot-white);
+    border-radius: 8px;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.14), 0 0 2px rgba(0,0,0,0.12);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* === HEADER === */
+  .header {
+    background: var(--copilot-white);
+    border-bottom: 1px solid var(--copilot-light-gray);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .header-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #6264A7 0%, #464EB8 100%);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .header-icon svg { width: 18px; height: 18px; }
+  .header-info h1 { font-size: 14px; font-weight: 600; color: var(--copilot-dark); line-height: 1.2; }
+  .header-info span { font-size: 11px; color: var(--copilot-gray); }
+  .header-badge {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--copilot-purple);
+    background: #F3F2F1;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  /* === CHAT AREA === */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--copilot-bg);
+  }
+  .chat-area::-webkit-scrollbar { width: 6px; }
+  .chat-area::-webkit-scrollbar-thumb { background: #C8C8C8; border-radius: 3px; }
+
+  /* Message bubbles */
+  .msg { display: flex; gap: 8px; max-width: 100%; animation: fadeIn 0.3s ease; }
+  .msg-user { justify-content: flex-end; }
+  .msg-bot { justify-content: flex-start; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .msg-avatar {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: white;
+  }
+  .msg-avatar-bot { background: linear-gradient(135deg, #6264A7, #464EB8); }
+  .msg-avatar-user { background: #0078D4; }
+
+  .msg-bubble {
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--copilot-dark);
+    max-width: 88%;
+  }
+  .msg-user .msg-bubble {
+    background: var(--copilot-blue);
+    color: white;
+    border-bottom-right-radius: 2px;
+  }
+  .msg-bot .msg-bubble {
+    background: var(--copilot-white);
+    border: 1px solid var(--copilot-light-gray);
+    border-bottom-left-radius: 2px;
+  }
+
+  /* Typing indicator */
+  .typing { display: flex; gap: 4px; padding: 4px 0; }
+  .typing span {
+    width: 6px; height: 6px; border-radius: 50%; background: #A0A0A0;
+    animation: typingDot 1.4s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingDot { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+
+  /* === STRUCTURED BRIEF CARD === */
+  .brief-card {
+    background: var(--copilot-white);
+    border: 1px solid var(--copilot-light-gray);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .brief-header {
+    background: linear-gradient(135deg, #6264A7 0%, #464EB8 100%);
+    padding: 10px 14px;
+    color: white;
+  }
+  .brief-header h3 { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .brief-header span { font-size: 11px; opacity: 0.85; }
+
+  .brief-section { padding: 10px 14px; border-bottom: 1px solid #F0F0F0; }
+  .brief-section:last-child { border-bottom: none; }
+  .brief-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.7px; margin-bottom: 6px;
+  }
+  .brief-label-blue { color: var(--copilot-blue); }
+  .brief-label-green { color: var(--copilot-green); }
+  .brief-label-red { color: var(--copilot-red); }
+  .brief-label-amber { color: var(--copilot-amber); }
+
+  .brief-text { font-size: 12.5px; line-height: 1.5; color: var(--copilot-dark); }
+
+  .topic-item { margin-bottom: 8px; }
+  .topic-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .topic-name { font-size: 12.5px; font-weight: 600; color: var(--copilot-dark); }
+  .priority-badge {
+    font-size: 10px; font-weight: 600; padding: 1px 6px;
+    border-radius: 3px; letter-spacing: 0.2px;
+  }
+  .priority-high { background: var(--copilot-red-light); color: var(--copilot-red); }
+  .priority-medium { background: var(--copilot-amber-light); color: var(--copilot-amber); }
+  .priority-low { background: var(--copilot-blue-light); color: var(--copilot-blue); }
+  .topic-detail { font-size: 12px; color: var(--copilot-gray); line-height: 1.45; }
+
+  .starter-item {
+    background: var(--copilot-green-light);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: #0B6A0B;
+    font-style: italic;
+    line-height: 1.45;
+  }
+
+  .check-item {
+    display: flex; align-items: flex-start; gap: 6px;
+    font-size: 12px; color: var(--copilot-dark); margin-bottom: 5px; line-height: 1.4;
+  }
+  .check-item input { margin-top: 2px; accent-color: var(--copilot-blue); }
+
+  .compliance-item {
+    display: flex; align-items: flex-start; gap: 6px;
+    font-size: 12px; margin-bottom: 5px; line-height: 1.4;
+    color: var(--copilot-dark);
+  }
+  .compliance-icon { color: var(--copilot-red); flex-shrink: 0; font-size: 13px; }
+
+  /* === QUICK SUGGESTIONS === */
+  .suggestions {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  .suggestion-btn {
+    background: var(--copilot-white);
+    border: 1px solid var(--copilot-blue);
+    color: var(--copilot-blue);
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-family: var(--font);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .suggestion-btn:hover {
+    background: var(--copilot-blue);
+    color: white;
+  }
+
+  /* === INPUT AREA === */
+  .input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--copilot-light-gray);
+    background: var(--copilot-white);
+    flex-shrink: 0;
+  }
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: #F5F5F5;
+    border: 1px solid var(--copilot-light-gray);
+    border-radius: 8px;
+    padding: 0 4px 0 12px;
+    transition: border-color 0.15s;
+  }
+  .input-wrap:focus-within {
+    border-color: var(--copilot-purple);
+    background: white;
+  }
+  .input-wrap input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-family: var(--font);
+    font-size: 13px;
+    padding: 10px 0;
+    outline: none;
+    color: var(--copilot-dark);
+  }
+  .input-wrap input::placeholder { color: #A0A0A0; }
+  .send-btn {
+    width: 32px; height: 32px;
+    border: none; background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+  .send-btn:hover { background: var(--copilot-hover); }
+  .send-btn svg { width: 18px; height: 18px; color: var(--copilot-purple); }
+
+  /* === FOOTER === */
+  .proto-footer {
+    padding: 6px 16px;
+    background: #FAFAFA;
+    border-top: 1px solid #F0F0F0;
+    text-align: center;
+    font-size: 10px;
+    color: #A0A0A0;
+    flex-shrink: 0;
+  }
+
+  /* Source citation */
+  .source-cite {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; color: var(--copilot-blue); 
+    background: var(--copilot-blue-light);
+    padding: 1px 6px; border-radius: 3px; margin-left: 2px;
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-frame">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+      </svg>
+    </div>
+    <div class="header-info">
+      <h1>Mødeforberedelse</h1>
+      <span>Copilot Studio Agent · Danske Bank</span>
+    </div>
+    <div class="header-badge">PROTOTYPE</div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-area" id="chatArea">
+    <!-- Welcome message -->
+    <div class="msg msg-bot">
+      <div class="msg-avatar msg-avatar-bot">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      </div>
+      <div>
+        <div class="msg-bubble">
+          Hej! Jeg hjælper dig med at forberede kundemøder. Skriv kundens navn, så genererer jeg et møde-brief med nøgleemner, samtalestartere og compliance-noter.
+        </div>
+        <div class="suggestions" id="welcomeSuggestions">
+          <button class="suggestion-btn" onclick="sendMessage('Forbered møde med Maria Jensen')">Maria Jensen</button>
+          <button class="suggestion-btn" onclick="sendMessage('Forbered møde med Anders Pedersen')">Anders Pedersen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INPUT -->
+  <div class="input-area">
+    <div class="input-wrap">
+      <input type="text" id="userInput" placeholder="Skriv et kundenavn..." 
+             onkeydown="if(event.key==='Enter')sendFromInput()">
+      <button class="send-btn" onclick="sendFromInput()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="proto-footer">
+    Prototype af Thomas Lydom · Ansøgning til AI Lead · Simuleret data — ikke forbundet til CRM
+  </div>
+</div>
+
+<script>
+const chatArea = document.getElementById('chatArea');
+const userInput = document.getElementById('userInput');
+
+const CLIENTS = {
+  "maria jensen": {
+    name: "Maria Jensen",
+    segment: "Premium",
+    age: 42,
+    occupation: "Afdelingsleder, Novo Nordisk",
+    family: "Gift, 2 børn (8 og 12 år)",
+    engagement: "4,2 mio. kr.",
+    risk: "Middel",
+    products: ["Boliglån (restgæld: 2,1 mio.)", "Ratepension (890.000 kr.)", "Aktiedepot (680.000 kr.)", "Budgetkonto", "Visa/Dankort"],
+    recentActivity: "Henvendelse om refinansiering (jan. 2026). Kursfald i aktiedepot -12% siden okt.",
+    meetingType: "Årlig gennemgang + refinansiering",
+    lastContact: "23. jan. 2026 (telefon)",
+    summary: "Maria er en veletableret Premium-kunde med et samlet engagement på 4,2 mio. kr. Hun har henvendt sig om refinansiering af sit boliglån og oplever samtidig et kursfald på 12% i aktiedepotet. Med to børn og stabil indkomst er der potentiale for at styrke den langsigtede formueplan.",
+    topics: [
+      { name: "Refinansiering af boliglån", priority: "high", detail: "Restgæld 2,1 mio. kr. Afdæk om fast eller variabel rente passer bedst. Forbered sammenligning af scenarier (fast 3%, variabel, mix)." },
+      { name: "Aktiedepot under pres", priority: "high", detail: "Kursfald 12% siden oktober. Middel risikoprofil. Anerkend uro, undgå paniksalg. Gennemgå diversificering og tidshorisont." },
+      { name: "Pension — er sporet rigtigt?", priority: "medium", detail: "Ratepension på 890.000 kr. med nylig forøget indbetaling. Tjek om pensionsprognosen matcher mål for tilbagetrækning." },
+      { name: "Forsikringsdækning", priority: "low", detail: "To børn, ægtefælle, boliglån. Bekræft at livs- og TAE-forsikring er tilstrækkelig." }
+    ],
+    starters: [
+      "\"Maria, du nævnte refinansiering sidst vi talte — lad os starte med at se på, hvad de forskellige muligheder betyder for din månedlige økonomi.\"",
+      "\"Jeg kan se, dit depot har haft et par hårde måneder. Lad os kigge på det sammen, så du har et klart billede.\""
+    ],
+    checklist: [
+      "Hent aktuel kursværdi på aktiedepot",
+      "Forbered refinansieringsscenarier (fast, variabel, mix)",
+      "Tjek pensionsprognose med nye indbetalinger",
+      "Verificer forsikringsoversigt"
+    ],
+    compliance: [
+      "Dokumentér risikovurdering ved eventuel ændring af investeringsprofil",
+      "Sørg for underskrift på ny rådgivningsaftale ved produktændringer",
+      "Registrér refinansieringsanbefaling med begrundelse"
+    ]
+  },
+  "anders pedersen": {
+    name: "Anders Pedersen",
+    segment: "Basis",
+    age: 31,
+    occupation: "Softwareudvikler, selvstændig",
+    family: "Enlig, ingen børn",
+    engagement: "1,8 mio. kr.",
+    risk: null,
+    products: ["Boliglån (restgæld: 1,4 mio.)", "Aldersopsparing", "Erhvervskonto", "MasterCard"],
+    recentActivity: "Oprettet erhvervskonto (sept. 2025). Stor udbetaling 340.000 kr. fra erhvervskonto (dec. 2025).",
+    meetingType: "Førstegangs helhedsrådgivning",
+    lastContact: "5. feb. 2026 (netbank-besked)",
+    summary: "Anders er selvstændig softwareudvikler med et voksende engagement. Der mangler et samlet overblik — ingen pensionsplan ud over aldersopsparing, og en stor udbetaling fra erhvervskontoen tyder på potentiale for optimering af skat og opsparing.",
+    topics: [
+      { name: "Pensionsgab — akut", priority: "high", detail: "31 år, selvstændig, ingen ratepension. Kun aldersopsparing. Stor risiko for utilstrækkelig pension. Afdæk behov og præsentér muligheder." },
+      { name: "Erhverv og privat — adskillelse", priority: "high", detail: "Stor enkeltudbetaling (340.000 kr.) fra erhvervskonto. Undersøg behov for bedre strukturering." },
+      { name: "Risikoprofil", priority: "medium", detail: "[DATA MANGLER] Ingen registreret risikoprofil. Gennemfør MiFID-vurdering inden investeringsrådgivning." },
+      { name: "Forsikring — uafdækket", priority: "medium", detail: "Selvstændig uden synlig TAE-forsikring. Kritisk at afdække erhvervsevnetab." }
+    ],
+    starters: [
+      "\"Anders, tillykke med virksomheden. Lad os starte med at tegne et samlet billede af din økonomi — privat og erhverv — så vi kan finde ud af, om der er noget vi kan gøre smartere.\"",
+      "\"Du har en god opsparing i gang, men der mangler et par vigtige byggeklodser. Lad mig vise dig, hvad jeg mener.\""
+    ],
+    checklist: [
+      "Forbered pensionsprognose med og uden ratepension",
+      "Hent CVR-oplysninger og seneste regnskab",
+      "Forbered MiFID-spørgeskema",
+      "Undersøg erhvervsforsikringspakker"
+    ],
+    compliance: [
+      "⚠ RISIKOPROFIL SKAL FASTLÆGGES FØR INVESTERINGSRÅDGIVNING",
+      "Dokumentér helhedsrådgivning og kundens prioriteringer",
+      "Ved erhvervsrådgivning: bekræft om det kræver separat aftale"
+    ]
+  }
+};
+
+function sendFromInput() {
+  const text = userInput.value.trim();
+  if (!text) return;
+  userInput.value = '';
+  sendMessage(text);
+}
+
+function sendMessage(text) {
+  // Remove welcome suggestions
+  const ws = document.getElementById('welcomeSuggestions');
+  if (ws) ws.remove();
+
+  // Add user message
+  addUserMsg(text);
+
+  // Show typing
+  const typingEl = addTyping();
+
+  // Find client
+  const key = text.toLowerCase().replace(/forbered møde med\s*/i, '').replace(/kundebrief for\s*/i, '').trim();
+  const client = CLIENTS[key];
+
+  setTimeout(() => {
+    typingEl.remove();
+
+    if (client) {
+      addBotBrief(client);
+    } else {
+      addBotMsg("Jeg kan ikke finde en kunde med det navn i CRM. Prøv et af disse navne:");
+      const suggestions = document.createElement('div');
+      suggestions.className = 'suggestions';
+      suggestions.style.marginTop = '8px';
+      suggestions.innerHTML = `
+        <button class="suggestion-btn" onclick="sendMessage('Maria Jensen')">Maria Jensen</button>
+        <button class="suggestion-btn" onclick="sendMessage('Anders Pedersen')">Anders Pedersen</button>
+      `;
+      const lastBot = chatArea.querySelectorAll('.msg-bot');
+      const last = lastBot[lastBot.length - 1];
+      last.querySelector('.msg-bubble').parentElement.appendChild(suggestions);
+    }
+
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }, 2200);
+}
+
+function addUserMsg(text) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-user';
+  div.innerHTML = `
+    <div class="msg-bubble">${esc(text)}</div>
+    <div class="msg-avatar msg-avatar-user">TL</div>
+  `;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function addBotMsg(text) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-bot';
+  div.innerHTML = `
+    <div class="msg-avatar msg-avatar-bot">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </div>
+    <div><div class="msg-bubble">${text}</div></div>
+  `;
+  chatArea.appendChild(div);
+}
+
+function addTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg msg-bot';
+  div.innerHTML = `
+    <div class="msg-avatar msg-avatar-bot">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </div>
+    <div><div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div></div>
+  `;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  return div;
+}
+
+function addBotBrief(c) {
+  const priorityClass = { high: 'priority-high', medium: 'priority-medium', low: 'priority-low' };
+  const priorityLabel = { high: 'Høj', medium: 'Middel', low: 'Lav' };
+
+  const topicsHtml = c.topics.map(t => `
+    <div class="topic-item">
+      <div class="topic-row">
+        <span class="topic-name">${esc(t.name)}</span>
+        <span class="priority-badge ${priorityClass[t.priority]}">${priorityLabel[t.priority]}</span>
+      </div>
+      <div class="topic-detail">${esc(t.detail)}</div>
+    </div>
+  `).join('');
+
+  const startersHtml = c.starters.map(s => `<div class="starter-item">${esc(s)}</div>`).join('');
+  const checklistHtml = c.checklist.map((item, i) => `
+    <label class="check-item"><input type="checkbox" id="chk${i}"> ${esc(item)}</label>
+  `).join('');
+  const complianceHtml = c.compliance.map(item => `
+    <div class="compliance-item"><span class="compliance-icon">⚠</span> ${esc(item)}</div>
+  `).join('');
+
+  const riskDisplay = c.risk ? c.risk : '<span style="color:#D13438;font-weight:600;">[IKKE REGISTRERET]</span>';
+
+  const div = document.createElement('div');
+  div.className = 'msg msg-bot';
+  div.innerHTML = `
+    <div class="msg-avatar msg-avatar-bot">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </div>
+    <div style="max-width:92%;">
+      <div class="msg-bubble" style="padding:6px 10px;">
+        Her er dit møde-brief for <strong>${esc(c.name)}</strong>:
+        <span class="source-cite">📄 Dataverse CRM</span>
+        <span class="source-cite">📁 SharePoint</span>
+      </div>
+      <div class="brief-card">
+        <div class="brief-header">
+          <h3>Møde-brief: ${esc(c.name)}</h3>
+          <span>${esc(c.meetingType)} · ${esc(c.segment)}-segment · ${c.age} år</span>
+        </div>
+
+        <!-- Key data -->
+        <div class="brief-section" style="background:#FAFAFA;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;">
+            <div><span style="color:#616161;">Engagement:</span> <strong>${esc(c.engagement)}</strong></div>
+            <div><span style="color:#616161;">Risikoprofil:</span> <strong>${riskDisplay}</strong></div>
+            <div><span style="color:#616161;">Familie:</span> ${esc(c.family)}</div>
+            <div><span style="color:#616161;">Seneste kontakt:</span> ${esc(c.lastContact)}</div>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="brief-section">
+          <div class="brief-label brief-label-blue">Sammenfatning</div>
+          <div class="brief-text">${esc(c.summary)}</div>
+        </div>
+
+        <!-- Topics -->
+        <div class="brief-section">
+          <div class="brief-label brief-label-blue">Nøgleemner</div>
+          ${topicsHtml}
+        </div>
+
+        <!-- Starters -->
+        <div class="brief-section">
+          <div class="brief-label brief-label-green">Samtalestartere</div>
+          ${startersHtml}
+        </div>
+
+        <!-- Checklist -->
+        <div class="brief-section">
+          <div class="brief-label brief-label-blue">Forberedelsestjekliste</div>
+          ${checklistHtml}
+        </div>
+
+        <!-- Compliance -->
+        <div class="brief-section">
+          <div class="brief-label brief-label-red">Compliance-noter</div>
+          ${complianceHtml}
+        </div>
+      </div>
+
+      <!-- Follow-up suggestions -->
+      <div class="suggestions" style="margin-top:8px;">
+        <button class="suggestion-btn" onclick="handleFollowUp('pension', '${esc(c.name)}')">Uddyb pension</button>
+        <button class="suggestion-btn" onclick="handleFollowUp('compliance', '${esc(c.name)}')">Compliance-detaljer</button>
+        <button class="suggestion-btn" onclick="handleFollowUp('ny', '${esc(c.name)}')">Ny kunde</button>
+      </div>
+    </div>
+  `;
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function handleFollowUp(type, clientName) {
+  if (type === 'ny') {
+    addUserMsg("Forbered et nyt møde");
+    const typing = addTyping();
+    setTimeout(() => {
+      typing.remove();
+      addBotMsg("Skriv kundens navn, så genererer jeg et nyt møde-brief.");
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }, 1000);
+  } else if (type === 'pension') {
+    addUserMsg("Fortæl mere om pensionssituationen");
+    const typing = addTyping();
+    setTimeout(() => {
+      typing.remove();
+      addBotMsg(`Baseret på CRM-data for ${clientName}: <span class="source-cite">📄 Dataverse</span><br><br>Pensionsoverblikket kræver at du henter en fuld pensionsprognose fra PensionsInfo inden mødet. Det vil give et samlet billede af alle ordninger — inkl. eventuelle arbejdsgiverordninger og ATP.<br><br>Vil du have en tjekliste til pensionsgennemgangen?`);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }, 1800);
+  } else if (type === 'compliance') {
+    addUserMsg("Hvilke compliance-krav gælder?");
+    const typing = addTyping();
+    setTimeout(() => {
+      typing.remove();
+      addBotMsg(`Compliance-krav for dette møde: <span class="source-cite">📁 SharePoint: Compliance-guide v4.2</span><br><br>• <strong>MiFID II:</strong> Risikoprofil skal være opdateret inden investeringsrådgivning<br>• <strong>God skik:</strong> Alle anbefalinger skal dokumenteres med begrundelse<br>• <strong>GDPR:</strong> Ved ændring af persondata, bekræft samtykke<br>• <strong>Hvidvask (AML):</strong> Verificer at KYC-oplysninger er aktuelle (max 12 mdr.)`);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }, 1800);
+  }
+}
+
+function esc(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+
+</body>
+</html>
